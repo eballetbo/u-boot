@@ -71,6 +71,17 @@ config EFI_SECURE_BOOT
 	  it is signed with a trusted key. To do that, you need to install,
 	  at least, PK, KEK and db.
 
+config EFI_SECURITY_ARCH_PROTOCOL
+	bool "Install EFI Security Architecture Protocols"
+	depends on EFI_SECURE_BOOT
+	default y
+	help
+	  Install EFI_SECURITY_ARCH_PROTOCOL and
+	  EFI_SECURITY2_ARCH_PROTOCOL. These allow EFI applications
+	  (such as systemd-stub in Unified Kernel Images) to temporarily
+	  override secure boot authentication for embedded payloads that
+	  were already verified as part of a signed PE binary.
+
 config EFI_SIGNATURE_SUPPORT
 	bool
 

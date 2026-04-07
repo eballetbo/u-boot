@@ -578,7 +578,7 @@ static bool efi_image_verify_digest(struct efi_image_regions *regs,
  *
  * Return:	true if authenticated, false if not
  */
-static bool efi_image_authenticate(void *efi, size_t efi_size)
+bool efi_image_authenticate(void *efi, size_t efi_size)
 {
 	struct efi_image_regions *regs = NULL;
 	WIN_CERTIFICATE *wincerts = NULL, *wincert;
@@ -755,7 +755,7 @@ out:
 	return ret;
 }
 #else
-static bool efi_image_authenticate(void *efi, size_t efi_size)
+bool efi_image_authenticate(void *efi, size_t efi_size)
 {
 	return true;
 }
@@ -827,11 +827,15 @@ static u32 section_size(IMAGE_SECTION_HEADER *sec)
  * @efi:		pointer to the EFI binary
  * @efi_size:		size of @efi binary
  * @loaded_image_info:	loaded image protocol
+ * @file_path:		device path of the image (for security protocol)
+ * @boot_policy:	true if loading as a boot option
  * Return:		status code
  */
 efi_status_t efi_load_pe(struct efi_loaded_image_obj *handle,
 			 void *efi, size_t efi_size,
-			 struct efi_loaded_image *loaded_image_info)
+			 struct efi_loaded_image *loaded_image_info,
+			 struct efi_device_path *file_path,
+			 bool boot_policy)
 {
 	IMAGE_NT_HEADERS32 *nt;
 	IMAGE_DOS_HEADER *dos;
@@ -876,11 +880,24 @@ efi_status_t efi_load_pe(struct efi_loaded_image_obj *handle,
 	}
 
 	/* Authenticate an image */
-	if (efi_image_authenticate(efi, efi_size)) {
-		handle->auth_status = EFI_IMAGE_AUTH_PASSED;
+	if (IS_ENABLED(CONFIG_EFI_SECURITY_ARCH_PROTOCOL)) {
+		efi_status_t auth_ret;
+
+		auth_ret = efi_security_check_image(file_path, efi, efi_size,
+						    boot_policy);
+		if (auth_ret == EFI_SUCCESS) {
+			handle->auth_status = EFI_IMAGE_AUTH_PASSED;
+		} else {
+			handle->auth_status = EFI_IMAGE_AUTH_FAILED;
+			log_err("Image not authenticated\n");
+		}
 	} else {
-		handle->auth_status = EFI_IMAGE_AUTH_FAILED;
-		log_err("Image not authenticated\n");
+		if (efi_image_authenticate(efi, efi_size)) {
+			handle->auth_status = EFI_IMAGE_AUTH_PASSED;
+		} else {
+			handle->auth_status = EFI_IMAGE_AUTH_FAILED;
+			log_err("Image not authenticated\n");
+		}
 	}
 
 	/* Calculate upper virtual address boundary */

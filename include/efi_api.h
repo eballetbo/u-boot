@@ -487,6 +487,14 @@ struct efi_runtime_services {
 	EFI_GUID(0xccd15fec, 0x6f73, 0x4eec, 0x83, \
 		 0x95, 0x3e, 0x69, 0xe4, 0xb9, 0x40, 0xbf)
 
+#define EFI_SECURITY_ARCH_PROTOCOL_GUID \
+	EFI_GUID(0xa46423e3, 0x4617, 0x49f1, 0xb9, 0xff, \
+		 0xd1, 0xbf, 0xa9, 0x11, 0x58, 0x39)
+
+#define EFI_SECURITY2_ARCH_PROTOCOL_GUID \
+	EFI_GUID(0x94ab2f58, 0x1438, 0x4ef1, 0x91, 0x52, \
+		 0x18, 0x94, 0x1a, 0x3a, 0x0e, 0x68)
+
 /**
  * struct efi_configuration_table - EFI Configuration Table
  *
@@ -2443,6 +2451,30 @@ struct efi_disk {
 	efi_status_t (EFIAPI *write_disk)(struct efi_disk *this, u32 media_id,
 					  u64 offset, efi_uintn_t buffer_size,
 					  void *buffer);
+};
+
+struct efi_security_arch_protocol;
+
+typedef efi_status_t (EFIAPI *efi_security_file_authentication_state)(
+		const struct efi_security_arch_protocol *this,
+		u32 authentication_status,
+		const struct efi_device_path *file);
+
+struct efi_security_arch_protocol {
+	efi_security_file_authentication_state file_authentication_state;
+};
+
+struct efi_security2_arch_protocol;
+
+typedef efi_status_t (EFIAPI *efi_security2_file_authentication)(
+		const struct efi_security2_arch_protocol *this,
+		const struct efi_device_path *device_path,
+		void *file_buffer,
+		efi_uintn_t file_size,
+		bool boot_policy);
+
+struct efi_security2_arch_protocol {
+	efi_security2_file_authentication file_authentication;
 };
 
 #endif

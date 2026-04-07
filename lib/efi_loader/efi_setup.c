@@ -338,6 +338,13 @@ efi_status_t efi_init_obj_list(void)
 			goto out;
 	}
 
+	/* Security Architecture Protocols */
+	if (IS_ENABLED(CONFIG_EFI_SECURITY_ARCH_PROTOCOL)) {
+		ret = efi_security_arch_register();
+		if (ret != EFI_SUCCESS)
+			goto out;
+	}
+
 	/* Indicate supported runtime services */
 	ret = efi_init_runtime_supported();
 	if (ret != EFI_SUCCESS)
